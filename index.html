@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>小家庭分購 SplitBuy TW</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;background:#f6f7fb;color:#17202b}
+.wrap{max-width:720px;margin:auto;padding:16px 16px 48px}h1{font-size:28px;margin:8px 0}h2{font-size:19px;margin:22px 0 10px}
+.sub{color:#5b6b7d;line-height:1.6}.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:12px;border:1px solid #cfd8e3;border-radius:10px;font-size:16px;background:#fff}
+button{background:#2456e6;color:#fff;border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:700;width:100%;margin-top:14px;cursor:pointer}
+button.ghost{background:#e8edf7;color:#2456e6}button.small{width:auto;padding:8px 12px;font-size:14px;margin:4px 4px 0 0}
+.row{display:flex;gap:10px}.row>*{flex:1}.tag{display:inline-block;background:#eef2ff;color:#2456e6;border-radius:999px;padding:4px 10px;font-size:13px;margin:2px}
+.meter{height:18px;background:#e5e9f0;border-radius:999px;overflow:hidden}.meter>i{display:block;height:100%;background:linear-gradient(90deg,#2eaf5f,#f5b301,#e33);transition:.4s}
+.big{font-size:40px;font-weight:800}.item{border-top:1px solid #edf0f5;padding:12px 0}.muted{color:#6b7a8d;font-size:14px;line-height:1.6}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #edf0f5}.check input{width:22px;height:22px;flex:none}
+a{color:#2456e6}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #e6ebf2;padding:9px 6px;text-align:left;vertical-align:top}
+.hero{border-radius:20px;padding:22px;color:#fff}.hero .sub{color:rgba(255,255,255,.9)}
+pre{white-space:pre-wrap;background:#101826;color:#d7e3ff;padding:14px;border-radius:12px;overflow:auto;font-size:13px;line-height:1.6}
+.step{display:flex;gap:12px}.num{flex:none;width:34px;height:34px;border-radius:50%;background:#2456e6;color:#fff;display:grid;place-items:center;font-weight:800}
+</style></head>
+<body><div class="wrap"><div class="hero" style="background:linear-gradient(135deg,#7c3aed,#4c1d95)"><h1>🧺 小家庭分購</h1><p class='sub'>大包裝太多的年代，一人也能買：拆份計價、自動結算、防浪費建議份數，一鍵傳 LINE 群。</p></div>
+<div class="card"><h2>開一團分購</h2>
+<label>商品</label><input id="item" value="大包裝衛生紙 24 包">
+<div class="row"><div><label>總價（元）</label><input id="price" type="number" value="399"></div>
+<div><label>總份數</label><input id="units" type="number" value="6"></div></div>
+<div class="row"><div><label>效期（天）</label><input id="shelf" type="number" value="180"></div>
+<div><label>一人每天用量（份）</label><input id="perDay" type="number" step="0.1" value="0.2"></div></div>
+<label>面交地點／時間</label><input id="meet" value="捷運站出口，週六 15:00（範例）">
+<button onclick="saveGroup()">儲存這一團</button><div id="advice"></div></div>
+<div class="card"><h2>認購與結算</h2>
+<div class="row"><div><label>名字</label><input id="mname" placeholder="小明"></div>
+<div><label>份數</label><input id="munit" type="number" value="1"></div></div>
+<button onclick="join()">加入認購</button><div id="members"></div></div>
+<div class="card"><h2>傳到 LINE 群</h2><button onclick="copyLine()">複製拼單結算文字</button>
+<button class="ghost" onclick="resetAll()">清除範例，重新開始</button></div>
+
+<p class="muted">純前端 MVP：資料只存在你的手機瀏覽器（localStorage），不上傳。2026/12 三個 AI 協作專案之一。</p></div>
+<script>
+let members=JSON.parse(localStorage.getItem('splitMembers')||'null')||[{n:'阿哲（範例）',u:2,paid:true},{n:'小安（範例）',u:1,paid:false}];
+function group(){return{item:item.value,price:+price.value||0,units:+units.value||1,shelf:+shelf.value||0,perDay:+perDay.value||0,meet:meet.value}}
+function saveGroup(){localStorage.setItem('splitGroup',JSON.stringify(group()));render();alert('已儲存')}
+function render(){const g=group();const per=g.price/g.units;const taken=members.reduce((s,m)=>s+m.u,0);
+const maxUse=g.perDay>0?Math.floor(g.shelf*g.perDay):g.units;const suggest=Math.max(1,Math.min(g.units,maxUse));
+advice.innerHTML=`<div class="item">每份 <b>${per.toFixed(1)} 元</b>；已認購 ${taken}/${g.units} 份${taken>=g.units?'，✅ 成團':`，還差 ${g.units-taken} 份`}<br>
+<span class="muted">防浪費拆單（Antigravity 提出的差異化）：以效期 ${g.shelf} 天、每天用 ${g.perDay} 份估算，一人在過期前約吃得完 <b>${suggest} 份</b>，建議認購不超過這個量。</span></div>`;
+membersEl=document.getElementById('members');
+membersEl.innerHTML=members.map((m,i)=>`<div class="item"><b>${m.n}</b> 認購 ${m.u} 份，應付 <b>${Math.round(per*m.u)} 元</b>
+<button class="small ${m.paid?'ghost':''}" onclick="togglePaid(${i})">${m.paid?'已付款 ✓':'標記已付款'}</button>
+<button class="small ghost" onclick="removeM(${i})">移除</button></div>`).join('')||'<p class="muted">尚無人認購</p>';
+localStorage.setItem('splitMembers',JSON.stringify(members))}
+function join(){if(!mname.value.trim())return alert('請填名字');members.push({n:mname.value.trim(),u:Math.max(1,+munit.value||1),paid:false});mname.value='';render()}
+function togglePaid(i){members[i].paid=!members[i].paid;render()}
+function removeM(i){members.splice(i,1);render()}
+function copyLine(){const g=group();const per=g.price/g.units;
+const s=`${g.item} 總價 ${g.price} 元／${g.units} 份，每份 ${per.toFixed(1)} 元\n面交：${g.meet}\n`+
+members.map(m=>`${m.n}：${m.u} 份，應付 ${Math.round(per*m.u)} 元 ${m.paid?'（已付）':'（未付）'}`).join('\n');
+navigator.clipboard.writeText(s).then(()=>alert('已複製，貼到 LINE 群'))}
+function resetAll(){members=[];localStorage.removeItem('splitMembers');render()}
+const sg=JSON.parse(localStorage.getItem('splitGroup')||'null');if(sg){item.value=sg.item;price.value=sg.price;units.value=sg.units;shelf.value=sg.shelf;perDay.value=sg.perDay;meet.value=sg.meet}
+render();
+</script></body></html>
